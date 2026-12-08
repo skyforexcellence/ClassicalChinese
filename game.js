@@ -1,19 +1,91 @@
 import * as THREE from 'three';
 import './style.css';
 import { questionsFor } from './question-bank.js';
+import lessonData from './lesson-data.json';
 
-const lessons=[
+const lessonDefinitions=[
 ['論語（十二章）','孔子及其弟子','溫故知新；學思並重'],['魚我所欲也','孟子','義重於生，捨生取義'],['生於憂患，死於安樂','孟子','磨難使人成長，安逸使人懈怠'],['曹劌論戰','《左傳》','取信於民與把握戰機'],['鄒忌諷齊王納諫','《戰國策》','以自身經歷委婉進諫'],['出師表','諸葛亮','北伐前勉勵後主親賢納諫'],['桃花源記','陶淵明','漁人偶入與世隔絕的理想之地'],['三峽','酈道元','描寫三峽四季山水景色'],['答謝中書書','陶弘景','山川之美與隱逸之樂'],['記承天寺夜遊','蘇軾','月夜漫步，閒人自適'],['岳陽樓記','范仲淹','先憂後樂的政治抱負'],['醉翁亭記','歐陽修','與民同樂的山水宴遊'],['愛蓮說','周敦頤','以蓮喻君子品格'],['陋室銘','劉禹錫','居室簡陋而德馨自足'],['小石潭記','柳宗元','清幽潭景與孤寂心境'],['馬說','韓愈','借千里馬喻人才遭埋沒'],['送東陽馬生序','宋濂','勤苦求學與尊師之道'],['湖心亭看雪','張岱','雪夜西湖與遺世獨立'],['河中石獸','紀昀','不可主觀臆斷，須按實情推求']
 ].map(([title,author,summary],i)=>({id:i+1,title,author,summary}));
-const questionBanks=lessons.map(lesson=>questionsFor(lesson,lessons));
+const readingByTitle=new Map(lessonData.map(item=>[item.title,item]));
+const lessons=lessonDefinitions.map(lesson=>({...lesson,reading:readingByTitle.get(lesson.title)}));
+if(lessons.some(lesson=>!lesson.reading))throw new Error('篇章原文或譯文資料未能與篇名對應。');
+const questionBanks=lessons.map(lesson=>questionsFor(lesson));
 const key='wenyan-academy-v1';let state=JSON.parse(localStorage.getItem(key)||'null')||{wood:0,ink:0,fame:0,done:[],wrong:[],built:[]};state.done??=[];state.wrong??=[];state.built??=[];state.wood??=0;state.ink??=0;state.fame??=0;let tab='lessons',sound=true;
-const $=s=>document.querySelector(s),lessonGrid=$('#lessonGrid'),dialog=$('#studyDialog'),dialogContent=$('#dialogContent');
+const $=s=>document.querySelector(s),lessonGrid=$('#lessonGrid'),dialog=$('#studyDialog'),dialogContent=$('#dialogContent'),readingDialog=$('#readingDialog'),readingContent=$('#readingContent');
+const escapeHtml=value=>String(value).replace(/[&<>"']/g,char=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
+const passageHtml=text=>text.trim().split(/\n\s*\n/).map(paragraph=>`<p>${escapeHtml(paragraph).replace(/\n/g,'<br>')}</p>`).join('');
 function save(){localStorage.setItem(key,JSON.stringify(state));render()}
 function render(){ $('#wood').textContent=state.wood;$('#ink').textContent=state.ink;$('#fame').textContent=state.fame;$('#wrongCount').textContent=state.wrong.length;$('#tabWrong').textContent=state.wrong.length;$('#progressText').textContent=`${state.built.length} / 5`;$ ('#progressBar').style.width=`${state.built.length*20}%`;$('#sectionTitle').textContent=tab==='lessons'?'選一篇開始研讀':tab==='academy'?'用資源修復書院':'再試一次，溫故知新';document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('active',x.dataset.tab===tab));if(tab==='lessons')renderLessons();else if(tab==='academy')renderBuildings();else renderReview()}
-function renderLessons(){let q=$('#search').value.trim().toLowerCase();lessonGrid.className='lesson-grid';let list=lessons.filter(x=>x.title.toLowerCase().includes(q)||x.author.toLowerCase().includes(q));lessonGrid.innerHTML=list.map(x=>{let done=state.done.includes(x.id);return `<button class="lesson-card ${done?'completed':''}" data-id="${x.id}"><span class="code">篇章 ${String(x.id).padStart(2,'0')} · 10 題</span>${done?'<span class="check">✓ 已研讀</span>':''}<h3>${x.title}</h3><p>${x.author} · ${x.summary}</p></button>`}).join('')||'<div class="empty">找不到相符篇名。</div>';lessonGrid.querySelectorAll('[data-id]').forEach(b=>b.onclick=()=>openLesson(+b.dataset.id))}
-function openLesson(id){const x=lessons[id-1],bank=questionBanks[id-1];let qi=0;function show(){if(qi===0){dialogContent.innerHTML=`<div class="dialog-kicker">篇章 ${String(id).padStart(2,'0')} / 文言研讀</div><h2 class="dialog-title">${x.title}</h2><p class="dialog-copy"><b>${x.author}</b><br>${x.summary}</p><div class="vocab"><div><b>學習提示</b>先留意人物、事件與作者觀點。</div><div><b>研讀任務</b>本章共 10 題，完成後獲取書院修復資源。</div></div><button class="button button-primary next-button" id="quizStart">開始答題 →</button>`;$('#quizStart').onclick=()=>{qi=1;show()}}else{let index=qi-1,z=bank[index];dialogContent.innerHTML=`<div class="dialog-kicker">研讀測驗 · ${qi} / 10</div><h2 class="dialog-title">${x.title}</h2><p class="dialog-copy">${z.q}</p><div class="quiz-options">${z.a.map((a,i)=>`<button class="quiz-option" data-i="${i}">${a}</button>`).join('')}</div><div id="explanation"></div>`;dialogContent.querySelectorAll('.quiz-option').forEach(b=>b.onclick=()=>{dialogContent.querySelectorAll('.quiz-option').forEach(e=>e.disabled=true);let ok=+b.dataset.i===z.ok;b.classList.add(ok?'correct':'wrong');dialogContent.querySelector(`[data-i="${z.ok}"]`).classList.add('correct');if(!ok&&!state.wrong.some(w=>w.lesson===id&&w.qi===index))state.wrong.push({lesson:id,qi:index});if(!state.done.includes(id))state.done.push(id);state.wood+=ok?3:1;state.ink+=1;if(ok)state.fame+=2;let last=qi===10;$('#explanation').innerHTML=`<div class="explanation"><b>${ok?'答對了！ +3 木材、+1 墨點、+2 聲望':'再記一記！ +1 木材、+1 墨點'}</b><br>${z.why}</div><button class="button button-primary next-button" id="finish">${last?'完成本章':'下一題 →'}</button>`;$('#finish').onclick=()=>{if(last){dialog.close();save();toast('本章研讀完成！')}else{qi++;show()}}})}}show();dialog.showModal()}
-function renderReview(){lessonGrid.className='lesson-grid';if(!state.wrong.length){lessonGrid.innerHTML='<div class="empty">暫時沒有錯題。完成篇章測驗後，答錯的題目會收錄在這裏。</div>';return}lessonGrid.innerHTML=state.wrong.map((w,i)=>`<button class="lesson-card" data-w="${i}"><span class="code">錯題重溫</span><h3>${lessons[w.lesson-1].title}</h3><p>${questions[w.qi].q}</p></button>`).join('');lessonGrid.querySelectorAll('[data-w]').forEach(b=>b.onclick=()=>reviewQuestion(+b.dataset.w))}
-function reviewQuestion(index){let w=state.wrong[index],z=questionBanks[w.lesson-1]?.[w.qi],x=lessons[w.lesson-1];if(!z){state.wrong.splice(index,1);save();return}dialogContent.innerHTML=`<div class="dialog-kicker">錯題重溫</div><h2 class="dialog-title">${x.title}</h2><p class="dialog-copy">${z.q}</p><div class="quiz-options">${z.a.map((a,i)=>`<button class="quiz-option" data-i="${i}">${a}</button>`).join('')}</div><div id="explanation"></div>`;dialogContent.querySelectorAll('.quiz-option').forEach(b=>b.onclick=()=>{dialogContent.querySelectorAll('.quiz-option').forEach(e=>e.disabled=true);let ok=+b.dataset.i===z.ok;b.classList.add(ok?'correct':'wrong');dialogContent.querySelector(`[data-i="${z.ok}"]`).classList.add('correct');if(ok){state.wrong.splice(index,1);state.ink+=1;save()}$('#explanation').innerHTML=`<div class="explanation">${z.why}${ok?' 答對了，已從錯題冊移除，獲得 1 墨點。':' 記住正確答案後再挑戰一次。'}</div><button class="button button-primary next-button" id="closeReview">返回</button>`;$('#closeReview').onclick=()=>dialog.close()});dialog.showModal()}
+function renderLessons(){
+  const q=$('#search').value.trim().toLowerCase();
+  lessonGrid.className='lesson-grid';
+  const list=lessons.filter(x=>x.title.toLowerCase().includes(q)||x.author.toLowerCase().includes(q));
+  lessonGrid.innerHTML=list.map(x=>{
+    const done=state.done.includes(x.id);
+    const title=escapeHtml(x.title),author=escapeHtml(x.author),summary=escapeHtml(x.summary);
+    return `<article class="lesson-card ${done?'completed':''}"><span class="code">篇章 ${String(x.id).padStart(2,'0')} · ${questionBanks[x.id-1].length} 題</span>${done?'<span class="check">✓ 已研讀</span>':''}<h3>${title}</h3><p>${author} · ${summary}</p><div class="lesson-actions"><button class="button button-primary" type="button" data-quiz="${x.id}">開始測驗</button><button class="button button-quiet" type="button" data-read="${x.id}">原文＋白話</button></div></article>`;
+  }).join('')||'<div class="empty">找不到相符篇名。</div>';
+  lessonGrid.querySelectorAll('[data-quiz]').forEach(button=>button.onclick=()=>openLesson(+button.dataset.quiz));
+  lessonGrid.querySelectorAll('[data-read]').forEach(button=>button.onclick=()=>openReading(+button.dataset.read));
+}
+function openReading(id){
+  const lesson=lessons[id-1],record=lesson?.reading;
+  if(!record)return;
+  const sources=record.sources.filter(url=>/^https?:\/\//i.test(url));
+  readingContent.innerHTML=`<div class="dialog-kicker">篇章 ${String(id).padStart(2,'0')} / 課文閱讀</div><h2 class="dialog-title">${escapeHtml(lesson.title)}</h2><p class="dialog-copy">${escapeHtml(lesson.author)} · 原文及白話翻譯</p><section class="reading-section"><h3>原文</h3>${passageHtml(record.original)}</section><section class="reading-section translation-section"><h3>白話文翻譯</h3>${passageHtml(record.translation)}</section><div class="reading-sources"><b>參考來源</b>${sources.map((url,index)=>`<a href="${escapeHtml(url)}" target="_blank" rel="noopener noreferrer">來源 ${index+1} ↗</a>`).join('')}</div>`;
+  readingDialog.showModal();
+}
+function openLesson(id){
+  const x=lessons[id-1],bank=questionBanks[id-1];
+  let qi=0;
+  function show(){
+    if(qi===0){
+      dialogContent.innerHTML=`<div class="dialog-kicker">篇章 ${String(id).padStart(2,'0')} / 文言字詞研習</div><h2 class="dialog-title">${escapeHtml(x.title)}</h2><p class="dialog-copy"><b>${escapeHtml(x.author)}</b><br>${escapeHtml(x.summary)}</p><div class="vocab"><div><b>學習重點</b>逐題認識本篇 10 個文言字詞、短語及其語境義。</div><div><b>答題方法</b>選出最貼近文句的意思；答題後會顯示詞義提示。</div></div><button class="button button-primary next-button" id="quizStart">開始字詞測驗 →</button>`;
+      $('#quizStart').onclick=()=>{qi=1;show()};
+    }else{
+      const index=qi-1,z=bank[index];
+      dialogContent.innerHTML=`<div class="dialog-kicker">文言詞義 · ${qi} / ${bank.length}</div><h2 class="dialog-title">${escapeHtml(x.title)}</h2><p class="dialog-copy">${escapeHtml(z.q)}</p><div class="quiz-options">${z.a.map((answer,i)=>`<button class="quiz-option" data-i="${i}">${escapeHtml(answer)}</button>`).join('')}</div><div id="explanation"></div>`;
+      dialogContent.querySelectorAll('.quiz-option').forEach(button=>button.onclick=()=>{
+        dialogContent.querySelectorAll('.quiz-option').forEach(option=>option.disabled=true);
+        const ok=+button.dataset.i===z.ok;
+        button.classList.add(ok?'correct':'wrong');
+        dialogContent.querySelector(`[data-i="${z.ok}"]`).classList.add('correct');
+        if(!ok&&!state.wrong.some(w=>w.lesson===id&&w.qi===index))state.wrong.push({lesson:id,qi:index});
+        state.wood+=ok?3:1;state.ink+=1;if(ok)state.fame+=2;
+        const last=qi===bank.length;
+        $('#explanation').innerHTML=`<div class="explanation"><b>${ok?'答對了！ +3 木材、+1 墨點、+2 聲望':'再記一記！ +1 木材、+1 墨點'}</b><br>${escapeHtml(z.why)}</div><button class="button button-primary next-button" id="finish">${last?'完成本章':'下一題 →'}</button>`;
+        $('#finish').onclick=()=>{if(last){if(!state.done.includes(id))state.done.push(id);dialog.close();save();toast('本章研讀完成！')}else{qi++;show()}};
+      });
+    }
+  }
+  show();dialog.showModal();
+}
+function renderReview(){
+  lessonGrid.className='lesson-grid';
+  if(!state.wrong.length){lessonGrid.innerHTML='<div class="empty">暫時沒有錯題。完成篇章測驗後，答錯的詞義題會收錄在這裏。</div>';return}
+  lessonGrid.innerHTML=state.wrong.map((wrong,index)=>{
+    const question=questionBanks[wrong.lesson-1]?.[wrong.qi];
+    const lesson=lessons[wrong.lesson-1];
+    return question&&lesson?`<button class="lesson-card" data-w="${index}"><span class="code">錯題重溫</span><h3>${escapeHtml(lesson.title)}</h3><p>${escapeHtml(question.q)}</p></button>`:'';
+  }).join('');
+  lessonGrid.querySelectorAll('[data-w]').forEach(button=>button.onclick=()=>reviewQuestion(+button.dataset.w));
+}
+function reviewQuestion(index){
+  const wrong=state.wrong[index],question=questionBanks[wrong.lesson-1]?.[wrong.qi],lesson=lessons[wrong.lesson-1];
+  if(!question||!lesson){state.wrong.splice(index,1);save();return}
+  dialogContent.innerHTML=`<div class="dialog-kicker">錯題重溫 · 文言詞義</div><h2 class="dialog-title">${escapeHtml(lesson.title)}</h2><p class="dialog-copy">${escapeHtml(question.q)}</p><div class="quiz-options">${question.a.map((answer,i)=>`<button class="quiz-option" data-i="${i}">${escapeHtml(answer)}</button>`).join('')}</div><div id="explanation"></div>`;
+  dialogContent.querySelectorAll('.quiz-option').forEach(button=>button.onclick=()=>{
+    dialogContent.querySelectorAll('.quiz-option').forEach(option=>option.disabled=true);
+    const ok=+button.dataset.i===question.ok;
+    button.classList.add(ok?'correct':'wrong');
+    dialogContent.querySelector(`[data-i="${question.ok}"]`).classList.add('correct');
+    if(ok){state.wrong.splice(index,1);state.ink+=1;save()}
+    $('#explanation').innerHTML=`<div class="explanation">${escapeHtml(question.why)}${ok?' 答對了，已從錯題冊移除，獲得 1 墨點。':' 記住正確答案後再挑戰一次。'}</div><button class="button button-primary next-button" id="closeReview">返回</button>`;
+    $('#closeReview').onclick=()=>dialog.close();
+  });
+  dialog.showModal();
+}
+
 const buildings=[['山門','書院入口，迎接求學之人',6,0],['講堂','修復講堂，讓學子共讀經典',8,2],['藏書閣','收藏典籍，擴展書院聲望',10,4],['曲水庭','庭園修葺，清幽宜讀',12,6],['魁星樓','書院地標，完成最後修復',15,10]];
 function renderBuildings(){lessonGrid.className='buildings';lessonGrid.innerHTML=buildings.map(([n,d,w,i],idx)=>{let built=state.built.includes(idx),prev=idx===0||state.built.includes(idx-1),can=prev&&state.wood>=w&&state.ink>=i&&!built;return `<article class="building"><span class="code">修復工程 ${idx+1}/5</span><h3>${built?'✓ ':''}${n}</h3><p>${d}<br>需求：${w} 木材 · ${i} 墨點</p><button data-build="${idx}" ${can?'':'disabled'}>${built?'已修復':prev?'投入資源修復':'先完成前一項'}</button></article>`}).join('');lessonGrid.querySelectorAll('[data-build]').forEach(b=>b.onclick=()=>{let n=+b.dataset.build,[, ,w,i]=buildings[n];if(state.wood>=w&&state.ink>=i){state.wood-=w;state.ink-=i;state.built.push(n);state.fame+=3;save();toast('修復完成！書院聲望提升')}})}
 function toast(t){let e=$('#toast');e.textContent=t;e.classList.add('show');setTimeout(()=>e.classList.remove('show'),2300)}
