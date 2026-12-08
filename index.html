@@ -1,17 +1,39 @@
 <!doctype html>
-<html lang="en">
-  <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no" />
-    <meta name="theme-color" content="#1b1838" />
-    <title>文言書院</title>
-    <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
-    <link rel="preload" href="./fonts/ManusCC0-Bold.ttf" as="font" type="font/ttf" crossorigin />
-    <link rel="preload" href="./fonts/ManusCC0-Regular.ttf" as="font" type="font/ttf" crossorigin />
-  </head>
-  <body>
-    <canvas id="game"></canvas>
-    <div id="ui"></div>
-    <script type="module" src="/src/main.ts"></script>
-  </body>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#102b27" />
+  <meta name="description" content="經營古文書院，闖讀十九篇文言文。答題獲得木材與墨點，修復書院並重溫錯題。" />
+  <title>文言書院｜古文經營學習遊戲</title>
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+</head>
+<body>
+  <main class="app-shell">
+    <header class="topbar">
+      <a class="brand" href="#home" aria-label="文言書院首頁"><span class="brand-seal">文</span><span>文言書院</span></a>
+      <div class="resources" aria-label="書院資源"><span>🪵 木材 <b id="wood">0</b></span><span>墨點 <b id="ink">0</b></span><span>🏮 聲望 <b id="fame">0</b></span></div>
+      <button id="soundToggle" class="icon-button" aria-label="切換音效">♫</button>
+    </header>
+    <section id="home" class="hero">
+      <div class="hero-copy">
+        <p class="eyebrow">中二中文・文言文研習</p>
+        <h1>把書院，<em>讀回來。</em></h1>
+        <p class="hero-text">研讀篇章、答題累積資源，逐步修復你的古文書院。答錯的題目會留在重溫冊，隨時再練。</p>
+        <div class="hero-actions"><button class="button button-primary" id="beginStudy">開始研讀 <span>→</span></button><button class="button button-quiet" id="reviewWrong">重溫錯題 <span id="wrongCount">0</span></button></div>
+        <div class="progress-line"><div class="progress-label"><span>書院修復進度</span><b id="progressText">0 / 5</b></div><div class="progress-track"><i id="progressBar"></i></div></div>
+      </div>
+      <div class="scene-wrap"><canvas id="academy" aria-label="可旋轉查看的臨時 3D 書院場景"></canvas><div class="scene-note">3D 場景為臨時幾何素材</div><div class="scene-caption"><span>山門未啟</span><small>完成研讀，逐步修復書院</small></div></div>
+    </section>
+    <nav class="tabs" aria-label="遊戲分頁"><button class="tab active" data-tab="lessons">篇章研讀</button><button class="tab" data-tab="academy">修復書院</button><button class="tab" data-tab="review">錯題重溫 <span id="tabWrong">0</span></button></nav>
+    <section class="content-grid">
+      <div class="section-heading"><div><p class="eyebrow">NINETEEN CLASSICS</p><h2 id="sectionTitle">選一篇開始研讀</h2></div><label class="search"><span>⌕</span><input id="search" type="search" placeholder="搜尋篇名" aria-label="搜尋篇名"></label></div>
+      <div id="lessonGrid" class="lesson-grid"></div>
+    </section>
+    <footer>進度只儲存在這部裝置的瀏覽器中。題目為學習練習，請以課堂教材及老師講解為準。</footer>
+  </main>
+  <dialog id="studyDialog" class="study-dialog"><form method="dialog"><button class="close-dialog" aria-label="關閉">×</button></form><div id="dialogContent"></div></dialog>
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+  <script type="module" src="/game.js"></script>
+</body>
 </html>
