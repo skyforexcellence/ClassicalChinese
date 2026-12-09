@@ -3,9 +3,7 @@ import './style.css';
 import { questionsFor } from './question-bank.js';
 import lessonData from './lesson-data.json';
 
-const lessonDefinitions=[
-['論語（十二章）','孔子及其弟子','溫故知新；學思並重'],['魚我所欲也','孟子','義重於生，捨生取義'],['生於憂患，死於安樂','孟子','磨難使人成長，安逸使人懈怠'],['曹劌論戰','《左傳》','取信於民與把握戰機'],['鄒忌諷齊王納諫','《戰國策》','以自身經歷委婉進諫'],['出師表','諸葛亮','北伐前勉勵後主親賢納諫'],['桃花源記','陶淵明','漁人偶入與世隔絕的理想之地'],['三峽','酈道元','描寫三峽四季山水景色'],['答謝中書書','陶弘景','山川之美與隱逸之樂'],['記承天寺夜遊','蘇軾','月夜漫步，閒人自適'],['岳陽樓記','范仲淹','先憂後樂的政治抱負'],['醉翁亭記','歐陽修','與民同樂的山水宴遊'],['愛蓮說','周敦頤','以蓮喻君子品格'],['陋室銘','劉禹錫','居室簡陋而德馨自足'],['小石潭記','柳宗元','清幽潭景與孤寂心境'],['馬說','韓愈','借千里馬喻人才遭埋沒'],['送東陽馬生序','宋濂','勤苦求學與尊師之道'],['湖心亭看雪','張岱','雪夜西湖與遺世獨立'],['河中石獸','紀昀','不可主觀臆斷，須按實情推求']
-].map(([title,author,summary],i)=>({id:i+1,title,author,summary}));
+const lessonDefinitions=lessonData.map(item=>({id:item.id,title:item.title,author:item.author,summary:item.summary,section:item.section,sectionTitle:item.sectionTitle,code:item.code}));
 const readingByTitle=new Map(lessonData.map(item=>[item.title,item]));
 const lessons=lessonDefinitions.map(lesson=>({...lesson,reading:readingByTitle.get(lesson.title)}));
 if(lessons.some(lesson=>!lesson.reading))throw new Error('篇章原文或譯文資料未能與篇名對應。');
@@ -22,8 +20,8 @@ function renderLessons(){
   const list=lessons.filter(x=>x.title.toLowerCase().includes(q)||x.author.toLowerCase().includes(q));
   lessonGrid.innerHTML=list.map(x=>{
     const done=state.done.includes(x.id);
-    const title=escapeHtml(x.title),author=escapeHtml(x.author),summary=escapeHtml(x.summary);
-    return `<article class="lesson-card ${done?'completed':''}"><span class="code">篇章 ${String(x.id).padStart(2,'0')} · ${questionBanks[x.id-1].length} 題</span>${done?'<span class="check">✓ 已研讀</span>':''}<h3>${title}</h3><p>${author} · ${summary}</p><div class="lesson-actions"><button class="button button-primary" type="button" data-quiz="${x.id}">開始測驗</button><button class="button button-quiet" type="button" data-read="${x.id}">原文＋白話</button></div></article>`;
+    const title=escapeHtml(x.title),author=escapeHtml(x.author),summary=escapeHtml(x.summary),section=x.section?`${escapeHtml(x.sectionTitle)} · ${escapeHtml(x.code)}`:`篇章 ${String(x.id).padStart(2,'0')}`;
+    return `<article class="lesson-card ${done?'completed':''}"><span class="code">${section} · ${questionBanks[x.id-1].length} 題</span>${done?'<span class="check">✓ 已研讀</span>':''}<h3>${title}</h3><p>${author} · ${summary}</p><div class="lesson-actions"><button class="button button-primary" type="button" data-quiz="${x.id}">開始測驗</button><button class="button button-quiet" type="button" data-read="${x.id}">原文＋白話</button></div></article>`;
   }).join('')||'<div class="empty">找不到相符篇名。</div>';
   lessonGrid.querySelectorAll('[data-quiz]').forEach(button=>button.onclick=()=>openLesson(+button.dataset.quiz));
   lessonGrid.querySelectorAll('[data-read]').forEach(button=>button.onclick=()=>openReading(+button.dataset.read));
