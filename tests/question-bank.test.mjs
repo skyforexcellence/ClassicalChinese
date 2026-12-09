@@ -6,8 +6,9 @@ const lessonData = JSON.parse(readFileSync(new URL('../lesson-data.json', import
 const lessons = lessonData.map((item, index) => ({ id: index + 1, title: item.title }));
 
 describe('文言詞義題庫與閱讀資料', () => {
-  it('包含 40 篇各自完整的原文、白話譯文、來源與 10 個詞義', () => {
-    expect(lessonData).toHaveLength(40);
+  it('包含 58 篇各自完整的原文、白話譯文、來源與 10 個詞義', () => {
+    expect(lessonData).toHaveLength(58);
+    expect(lessonData.map(item => item.id)).toEqual(Array.from({ length: 58 }, (_, index) => index + 1));
     for (const item of lessonData) {
       expect(item.original.trim()).not.toBe('');
       expect(item.translation.trim()).not.toBe('');
@@ -18,7 +19,7 @@ describe('文言詞義題庫與閱讀資料', () => {
   });
 
   it('每篇恰有 10 道以本篇真實字詞及釋義作答的四選一題', () => {
-    expect(lessons).toHaveLength(40);
+    expect(lessons).toHaveLength(58);
     lessons.forEach((lesson, lessonIndex) => {
       const questions = questionsFor(lesson);
       expect(questions).toHaveLength(10);

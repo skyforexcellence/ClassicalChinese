@@ -3,9 +3,8 @@ import './style.css';
 import { questionsFor } from './question-bank.js';
 import lessonData from './lesson-data.json';
 
-const lessonDefinitions=lessonData.map(item=>({id:item.id,title:item.title,author:item.author,section:item.section,sectionTitle:item.sectionTitle,code:item.code}));
-const readingByTitle=new Map(lessonData.map(item=>[item.title,item]));
-const lessons=lessonDefinitions.map(lesson=>({...lesson,reading:readingByTitle.get(lesson.title)}));
+const lessonDefinitions=lessonData.map(item=>({...item}));
+const lessons=lessonDefinitions.map(lesson=>({...lesson,reading:lesson}));
 if(lessons.some(lesson=>!lesson.reading))throw new Error('篇章原文或譯文資料未能與篇名對應。');
 const questionBanks=lessons.map(lesson=>questionsFor(lesson));
 const key='wenyan-academy-v1';let state=JSON.parse(localStorage.getItem(key)||'null')||{wood:0,ink:0,fame:0,done:[],wrong:[],built:[]};state.done??=[];state.wrong??=[];state.built??=[];state.wood??=0;state.ink??=0;state.fame??=0;let tab='lessons',sound=true;

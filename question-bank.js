@@ -22,7 +22,7 @@ function optionsFor(record, entryIndex, lessonId) {
 }
 
 export function questionsFor(lesson) {
-  const record = lessonData.find(item => item.title === lesson.title);
+  const record = lessonData.find(item => item.id === lesson.id);
   if (!record) throw new Error(`找不到「${lesson.title}」的原文與詞語資料。`);
   return record.vocabulary.map((entry, index) => ({
     q: `「${entry.term}」在〈${record.title}〉中最接近哪個意思？`,
