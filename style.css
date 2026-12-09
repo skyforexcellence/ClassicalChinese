@@ -15,5 +15,5 @@
 .translation-section{background:#f7f5ee;border-left-color:#83977c}
 .reading-sources{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:4px 0 12px;color:var(--muted);font-size:11px}
 .reading-sources a{color:var(--green);text-underline-offset:3px}
-@media(max-width:760px){.lesson-actions{gap:5px}.lesson-actions .button{font-size:9px;padding:8px 4px}.reading-dialog{padding:26px 20px}#readingContent{max-height:calc(90dvh - 52px)}.reading-section{padding:14px 13px}.reading-section p{font-size:14px}}
+@media(max-width:760px){.lesson-actions{gap:5px}.lesson-actions .button{font-size:9px;padding:8px 4px}.reading-dialog{padding:26px 20px}#readingContent{max-height:calc(90dvh - 52px)}.reading-section{padding:14px 13px}.reading-section p{font-size:15pt}}
 @media(max-width:390px){.lesson-actions .button{letter-spacing:-.04em}.lesson-card h3{font-size:14px}}
