@@ -3,7 +3,7 @@ import './style.css';
 import { questionsFor } from './question-bank.js';
 import lessonData from './lesson-data.json';
 
-const lessonDefinitions=lessonData.map(item=>({id:item.id,title:item.title,author:item.author,summary:item.summary,section:item.section,sectionTitle:item.sectionTitle,code:item.code}));
+const lessonDefinitions=lessonData.map(item=>({id:item.id,title:item.title,author:item.author,section:item.section,sectionTitle:item.sectionTitle,code:item.code}));
 const readingByTitle=new Map(lessonData.map(item=>[item.title,item]));
 const lessons=lessonDefinitions.map(lesson=>({...lesson,reading:readingByTitle.get(lesson.title)}));
 if(lessons.some(lesson=>!lesson.reading))throw new Error('篇章原文或譯文資料未能與篇名對應。');
@@ -20,8 +20,8 @@ function renderLessons(){
   const list=lessons.filter(x=>x.title.toLowerCase().includes(q)||x.author.toLowerCase().includes(q));
   lessonGrid.innerHTML=list.map(x=>{
     const done=state.done.includes(x.id);
-    const title=escapeHtml(x.title),author=escapeHtml(x.author),summary=escapeHtml(x.summary),section=x.section?`${escapeHtml(x.sectionTitle)} · ${escapeHtml(x.code)}`:`篇章 ${String(x.id).padStart(2,'0')}`;
-    return `<article class="lesson-card ${done?'completed':''}"><span class="code">${section} · ${questionBanks[x.id-1].length} 題</span>${done?'<span class="check">✓ 已研讀</span>':''}<h3>${title}</h3><p>${author} · ${summary}</p><div class="lesson-actions"><button class="button button-primary" type="button" data-quiz="${x.id}">開始測驗</button><button class="button button-quiet" type="button" data-read="${x.id}">原文＋白話</button></div></article>`;
+    const title=escapeHtml(x.title),author=escapeHtml(x.author),section=x.section?`${escapeHtml(x.sectionTitle)} · ${escapeHtml(x.code)}`:`篇章 ${String(x.id).padStart(2,'0')}`;
+    return `<article class="lesson-card ${done?'completed':''}"><span class="code">${section} · ${questionBanks[x.id-1].length} 題</span>${done?'<span class="check">✓ 已研讀</span>':''}<h3>${title}</h3><p>${author}</p><div class="lesson-actions"><button class="button button-primary" type="button" data-quiz="${x.id}">開始測驗</button><button class="button button-quiet" type="button" data-read="${x.id}">原文＋白話</button></div></article>`;
   }).join('')||'<div class="empty">找不到相符篇名。</div>';
   lessonGrid.querySelectorAll('[data-quiz]').forEach(button=>button.onclick=()=>openLesson(+button.dataset.quiz));
   lessonGrid.querySelectorAll('[data-read]').forEach(button=>button.onclick=()=>openReading(+button.dataset.read));
@@ -38,7 +38,7 @@ function openLesson(id){
   let qi=0;
   function show(){
     if(qi===0){
-      dialogContent.innerHTML=`<div class="dialog-kicker">篇章 ${String(id).padStart(2,'0')} / 文言字詞研習</div><h2 class="dialog-title">${escapeHtml(x.title)}</h2><p class="dialog-copy"><b>${escapeHtml(x.author)}</b><br>${escapeHtml(x.summary)}</p><div class="vocab"><div><b>學習重點</b>逐題認識本篇 10 個文言字詞、短語及其語境義。</div><div><b>答題方法</b>選出最貼近文句的意思；答題後會顯示詞義提示。</div></div><button class="button button-primary next-button" id="quizStart">開始字詞測驗 →</button>`;
+      dialogContent.innerHTML=`<div class="dialog-kicker">篇章 ${String(id).padStart(2,'0')} / 文言字詞研習</div><h2 class="dialog-title">${escapeHtml(x.title)}</h2><p class="dialog-copy"><b>${escapeHtml(x.author)}</b></p><div class="vocab"><div><b>學習重點</b>逐題認識本篇 10 個文言字詞、短語及其語境義。</div><div><b>答題方法</b>選出最貼近文句的意思；答題後會顯示詞義提示。</div></div><button class="button button-primary next-button" id="quizStart">開始字詞測驗 →</button>`;
       $('#quizStart').onclick=()=>{qi=1;show()};
     }else{
       const index=qi-1,z=bank[index];
