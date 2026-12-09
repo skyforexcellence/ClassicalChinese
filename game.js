@@ -10,6 +10,7 @@ const questionBanks=lessons.map(lesson=>questionsFor(lesson));
 const key='wenyan-academy-v1';let state=JSON.parse(localStorage.getItem(key)||'null')||{wood:0,ink:0,fame:0,done:[],wrong:[],built:[]};state.done??=[];state.wrong??=[];state.built??=[];state.wood??=0;state.ink??=0;state.fame??=0;let tab='lessons',sound=true;
 const $=s=>document.querySelector(s),lessonGrid=$('#lessonGrid'),dialog=$('#studyDialog'),dialogContent=$('#dialogContent'),readingDialog=$('#readingDialog'),readingContent=$('#readingContent');
 const escapeHtml=value=>String(value).replace(/[&<>"']/g,char=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
+const shortAuthor=value=>String(value).split(/[（(《]/)[0].replace(/[ ·，,。；;]+$/,'').slice(0,4)||'不詳';
 const passageHtml=text=>text.trim().split(/\n\s*\n/).map(paragraph=>`<p>${escapeHtml(paragraph).replace(/\n/g,'<br>')}</p>`).join('');
 function save(){localStorage.setItem(key,JSON.stringify(state));render()}
 function render(){ $('#wood').textContent=state.wood;$('#ink').textContent=state.ink;$('#fame').textContent=state.fame;$('#wrongCount').textContent=state.wrong.length;$('#tabWrong').textContent=state.wrong.length;$('#progressText').textContent=`${state.built.length} / 5`;$ ('#progressBar').style.width=`${state.built.length*20}%`;$('#sectionTitle').textContent=tab==='lessons'?'選一篇開始研讀':tab==='academy'?'用資源修復書院':'再試一次，溫故知新';document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('active',x.dataset.tab===tab));if(tab==='lessons')renderLessons();else if(tab==='academy')renderBuildings();else renderReview()}
@@ -19,7 +20,7 @@ function renderLessons(){
   const list=lessons.filter(x=>x.title.toLowerCase().includes(q)||x.author.toLowerCase().includes(q));
   lessonGrid.innerHTML=list.map(x=>{
     const done=state.done.includes(x.id);
-    const title=escapeHtml(x.title),author=escapeHtml(x.author),section=x.section?`${escapeHtml(x.sectionTitle)} · ${escapeHtml(x.code)}`:`篇章 ${String(x.id).padStart(2,'0')}`;
+    const title=escapeHtml(x.title),author=escapeHtml(shortAuthor(x.author)),section=`篇章 ${String(x.id).padStart(2,'0')}`;
     return `<article class="lesson-card ${done?'completed':''}"><span class="code">${section} · ${questionBanks[x.id-1].length} 題</span>${done?'<span class="check">✓ 已研讀</span>':''}<h3>${title}</h3><p>${author}</p><div class="lesson-actions"><button class="button button-primary" type="button" data-quiz="${x.id}">開始測驗</button><button class="button button-quiet" type="button" data-read="${x.id}">原文＋白話</button></div></article>`;
   }).join('')||'<div class="empty">找不到相符篇名。</div>';
   lessonGrid.querySelectorAll('[data-quiz]').forEach(button=>button.onclick=()=>openLesson(+button.dataset.quiz));
@@ -29,7 +30,7 @@ function openReading(id){
   const lesson=lessons[id-1],record=lesson?.reading;
   if(!record)return;
   const sources=record.sources.filter(url=>/^https?:\/\//i.test(url));
-  readingContent.innerHTML=`<div class="dialog-kicker">篇章 ${String(id).padStart(2,'0')} / 課文閱讀</div><h2 class="dialog-title">${escapeHtml(lesson.title)}</h2><p class="dialog-copy">${escapeHtml(lesson.author)} · 原文及白話翻譯</p><section class="reading-section"><h3>原文</h3>${passageHtml(record.original)}</section><section class="reading-section translation-section"><h3>白話文翻譯</h3>${passageHtml(record.translation)}</section><div class="reading-sources"><b>參考來源</b>${sources.map((url,index)=>`<a href="${escapeHtml(url)}" target="_blank" rel="noopener noreferrer">來源 ${index+1} ↗</a>`).join('')}</div>`;
+  readingContent.innerHTML=`<div class="dialog-kicker">篇章 ${String(id).padStart(2,'0')} / 課文閱讀</div><h2 class="dialog-title">${escapeHtml(lesson.title)}</h2><p class="dialog-copy">${escapeHtml(shortAuthor(lesson.author))} · 原文及白話翻譯</p><section class="reading-section"><h3>原文</h3>${passageHtml(record.original)}</section><section class="reading-section translation-section"><h3>白話文翻譯</h3>${passageHtml(record.translation)}</section><div class="reading-sources"><b>參考來源</b>${sources.map((url,index)=>`<a href="${escapeHtml(url)}" target="_blank" rel="noopener noreferrer">來源 ${index+1} ↗</a>`).join('')}</div>`;
   readingDialog.showModal();
 }
 function openLesson(id){
@@ -37,7 +38,7 @@ function openLesson(id){
   let qi=0;
   function show(){
     if(qi===0){
-      dialogContent.innerHTML=`<div class="dialog-kicker">篇章 ${String(id).padStart(2,'0')} / 文言字詞研習</div><h2 class="dialog-title">${escapeHtml(x.title)}</h2><p class="dialog-copy"><b>${escapeHtml(x.author)}</b></p><div class="vocab"><div><b>學習重點</b>逐題認識本篇 10 個文言字詞、短語及其語境義。</div><div><b>答題方法</b>選出最貼近文句的意思；答題後會顯示詞義提示。</div></div><button class="button button-primary next-button" id="quizStart">開始字詞測驗 →</button>`;
+      dialogContent.innerHTML=`<div class="dialog-kicker">篇章 ${String(id).padStart(2,'0')} / 文言字詞研習</div><h2 class="dialog-title">${escapeHtml(x.title)}</h2><p class="dialog-copy"><b>${escapeHtml(shortAuthor(x.author))}</b></p><div class="vocab"><div><b>學習重點</b>逐題認識本篇 10 個文言字詞、短語及其語境義。</div><div><b>答題方法</b>選出最貼近文句的意思；答題後會顯示詞義提示。</div></div><button class="button button-primary next-button" id="quizStart">開始字詞測驗 →</button>`;
       $('#quizStart').onclick=()=>{qi=1;show()};
     }else{
       const index=qi-1,z=bank[index];
