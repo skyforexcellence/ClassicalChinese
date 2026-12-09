@@ -6,9 +6,9 @@ const lessonData = JSON.parse(readFileSync(new URL('../lesson-data.json', import
 const lessons = lessonData.map((item, index) => ({ id: index + 1, title: item.title }));
 
 describe('文言詞義題庫與閱讀資料', () => {
-  it('包含 69 篇各自完整的原文、白話譯文、來源與 10 個詞義', () => {
-    expect(lessonData).toHaveLength(69);
-    expect(lessonData.map(item => item.id)).toEqual(Array.from({ length: 69 }, (_, index) => index + 1));
+  it('包含 114 篇各自完整的原文、白話譯文、來源與 10 個詞義', () => {
+    expect(lessonData).toHaveLength(114);
+    expect(lessonData.map(item => item.id)).toEqual(Array.from({ length: 114 }, (_, index) => index + 1));
     for (const item of lessonData) {
       expect(item.original.trim()).not.toBe('');
       expect(item.translation.trim()).not.toBe('');
@@ -18,9 +18,9 @@ describe('文言詞義題庫與閱讀資料', () => {
     }
   });
 
-  it('新增篇章 59–69 的詞語均見於原文，作者署名不超過四字', () => {
-    const addedLessons = lessonData.filter(item => item.id >= 59);
-    expect(addedLessons).toHaveLength(11);
+  it('新增篇章 70–114 的詞語均見於原文，作者署名不超過四字', () => {
+    const addedLessons = lessonData.filter(item => item.id >= 70);
+    expect(addedLessons).toHaveLength(45);
     for (const item of addedLessons) {
       expect(item.author.length).toBeLessThanOrEqual(4);
       expect(item.vocabulary.every(({ term }) => item.original.includes(term))).toBe(true);
@@ -28,7 +28,7 @@ describe('文言詞義題庫與閱讀資料', () => {
   });
 
   it('每篇恰有 10 道以本篇真實字詞及釋義作答的四選一題', () => {
-    expect(lessons).toHaveLength(69);
+    expect(lessons).toHaveLength(114);
     lessons.forEach((lesson, lessonIndex) => {
       const questions = questionsFor(lesson);
       expect(questions).toHaveLength(10);
